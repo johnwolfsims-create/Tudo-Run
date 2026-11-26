@@ -44,7 +44,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #reset{position:absolute;right:calc(10px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));width:46px;height:46px;min-height:46px;padding:0;border-radius:50%;background:rgba(10,20,44,.75);border:2px solid #3fd0ff;box-shadow:0 0 22px rgba(63,208,255,.55);display:grid;place-items:center}
 #reset[hidden]{display:none}
 #skip{position:absolute;top:calc(10px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));min-height:40px;padding:0 16px;font-size:16px;background:rgba(12,10,20,.7);color:#f3b46a;box-shadow:none;border:1px solid #c99a3a;z-index:3}#skip[hidden]{display:none}
-#mute,#reset{z-index:3}
+#mute,#reset,#restart{z-index:3}
+#restart{position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:calc(66px + env(safe-area-inset-bottom));width:38px;height:38px;min-height:38px;padding:0;border-radius:50%;background:rgba(20,14,10,.75);border:2px solid #f3b46a;box-shadow:0 0 14px rgba(243,180,106,.4);display:grid;place-items:center}
+#restart[hidden]{display:none}
 @media(max-height:520px){.ov{gap:8px;padding:12px}.ov p{font-size:14px}.ov h2{font-size:34px}.stats b{font-size:24px}button{min-height:44px;font-size:18px}}
 #reset:active{transform:scale(.92)}
 #mute{position:absolute;top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));min-height:44px;width:44px;padding:0;font-size:15px;background:rgba(15,26,51,.8);color:var(--ink);box-shadow:none;border:1px solid #263a66}
@@ -62,6 +64,7 @@ body{overflow:hidden;background:#000}
 <canvas id="c"></canvas>
 <button id="mute" aria-label="Mute music">♪</button>
 <button id="skip" hidden>Skip ›</button>
+<button id="restart" hidden aria-label="Restart the whole run from the beginning" title="Restart from the beginning (Shift+R)"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.1-5" fill="none" stroke="#f3b46a" stroke-width="2.6" stroke-linecap="round"/><path d="M3.5 3.5v5h5" fill="none" stroke="#f3b46a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <button id="reset" hidden aria-label="Back to the last checkpoint. Kills Tudo." title="Back to last checkpoint (R)"><svg viewBox="0 0 48 48" width="28" height="28" aria-hidden="true"><path d="M20 26h8l2 14a3 3 0 0 1-3 3h-6a3 3 0 0 1-3-3z" fill="#dfe8f2"/><path d="M4 26C4 14 13 6 24 6s20 8 20 20z" fill="#3fd0ff"/><circle cx="15" cy="16" r="3.2" fill="#e9fbff"/><circle cx="29" cy="12" r="2.4" fill="#e9fbff"/><circle cx="35" cy="20" r="2.8" fill="#e9fbff"/><path d="M19 31l3 3m0-3l-3 3M26 31l3 3m0-3l-3 3" stroke="#1b2a4d" stroke-width="1.6" stroke-linecap="round"/></svg></button>
 <div class="ov" id="ovEnd" hidden><h2>The end.</h2>
 <div class="stats"><div><b id="sT">0</b><span>your time</span></div><div><b id="sK">0</b><span>murders</span></div><div><b id="sD">0</b><span>deaths</span></div><div><b id="sC">0</b><span>best chain</span></div></div>
@@ -214,9 +217,13 @@ function begin(skip){stopEndMusic();loadEnding();reset();ovEnd.hidden=true;unloc
 document.getElementById('skip').addEventListener('click',e=>{e.stopPropagation();endIntro();});
 const artReady=()=>GRM.ok&&GRF.ok&&JUN.ok&&FOR.ok&&SPK.ok&&PLATI.ok&&BGM.ok&&TILES.ok&&CPM.ok&&SPR.n>=3&&FLY.ok&&BEETLE.ok&&BUNNY.ok&&DUCK.ok&&FROG.ok&&GATOR.ok&&SNAKE.ok&&FACES.ok&&HERON.ok&&TIKO.ok&&WEI.ok&&WEIB.ok&&PAL.n>=2&&DOWN.ok&&CL.n>=3;
 const ART_CHECKS=[()=>GRM.ok,()=>GRF.ok,()=>JUN.ok,()=>FOR.ok,()=>SPK.ok,()=>PLATI.ok,()=>BGM.ok,()=>TILES.ok,()=>CPM.ok,()=>SPR.n>=3,()=>FLY.ok,()=>BEETLE.ok,()=>BUNNY.ok,()=>DUCK.ok,()=>FROG.ok,()=>GATOR.ok,()=>SNAKE.ok,()=>FACES.ok,()=>HERON.ok,()=>TIKO.ok,()=>WEI.ok,()=>WEIB.ok,()=>PAL.n>=2,()=>DOWN.ok,()=>CL.n>=3];
+const restartBtn=document.getElementById('restart'); // full restart: fresh timer from the very start, no cutscene, for perfect-run attempts
+const restart=()=>{if(state==='run'||state==='dead')begin(true);};
+restartBtn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();restart();});
+restartBtn.addEventListener('click',e=>{e.preventDefault();if(e.detail===0)restart();});
 resetBtn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();die();});
 resetBtn.addEventListener('click',e=>{e.preventDefault();if(e.detail===0)die();});
-window.addEventListener('keydown',e=>{if(e.code==='KeyR'&&!e.repeat)die();});
+window.addEventListener('keydown',e=>{if(e.code==='KeyR'&&!e.repeat){if(e.shiftKey)restart();else die();}});
 document.getElementById('again').addEventListener('click',()=>begin(true));
 
 /* ---------- gore & death ---------- */
@@ -245,7 +252,7 @@ function respawn(){slam=false;jumpAir=false;
 
 /* ---------- update ---------- */
 function update(dt){
-  clock+=dt;st+=dt;{const h=state!=='run'&&state!=='dead';if(resetBtn.hidden!==h)resetBtn.hidden=h;}if(flash>0)flash-=dt;if(shake>0)shake-=dt;
+  clock+=dt;st+=dt;{const h=state!=='run'&&state!=='dead';if(resetBtn.hidden!==h){resetBtn.hidden=h;restartBtn.hidden=h;}}if(flash>0)flash-=dt;if(shake>0)shake-=dt;
   if(state==='intro'){lt+=dt;const n=Math.min(LINES[li][1].length,Math.floor(lt*38));if(n>shown){if(n%3===0)fx('tick');shown=n;}}
   if(weiMsg){weiMsg.l-=dt;if(weiMsg.l<=0)weiMsg=null;}
   if(state==='transform'&&st>2.6){state='run';st=0;}
