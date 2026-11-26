@@ -246,7 +246,7 @@ function combo(wx,wy){
 function die(){chain=0;chainT=0;if(state!=='run')return;fx('die');state='dead';st=0;deaths++;spd=Math.max(V0*SF,spd*0.6);goo(X+10,Y+28,34);flash=0.25;shake=0.4;}
 function respawn(){slam=false;jumpAir=false;
   X=cp>=0?LV.cps[cp]:0;Y=0;vy=0;on=true;state='run';parts=[];
-  for(const c of LV.crits)if(c.x>X)c.dead=false;for(const e of LV.preds)if(e.x>X)e.dead=false;
+  for(const c of LV.crits)if(c.x>X)c.dead=false;for(const e of LV.preds)if(e.x>X)e.dead=false;for(const q of LV.pits)if(q.x>X)q.dead=false;
   decals=decals.filter(d=>d.x<X);toast={s:(miss?'You spared '+miss+'. Unacceptable.':'Dead.')+'  −40% speed',l:2};if(miss)weiSay(...SPARE_LINES[Math.floor(Math.random()*SPARE_LINES.length)]);miss=0;
 }
 
@@ -284,7 +284,12 @@ function update(dt){
     const b1=X-26,b2=X+44,bb=Y+4,bt=Y+52,hit=(x1,x2,y1,y2)=>x2>b1&&x1<b2&&y2>bb&&y1<bt;
     if(state==='run'){
       for(const s of LV.spikes)if(hit(s.x+6,s.x+s.w-6,s.y,s.y+18)){die();break;}
-      for(const p of LV.pits){const j=jaw(p);{const g0=p.x+(p.w-130)/2;if(hit(g0+2,g0+62,-PD,j))die();}}
+      for(const p of LV.pits){if(p.dead)continue;const j=jaw(p),g0=p.x+(p.w-130)/2;if(hit(g0+2,g0+62,-PD,j)){
+        if(unst()&&slam&&vy<0){ // unstoppable slam onto a gator: it dies and launches Tudo back out of the pit
+          fx('crunch');p.dead=true;kills++;combo(g0+30,0);blood(g0+40,-10,'#5fe3ff',90);goo(g0+40,-10,22);
+          words.push({x:g0,y:30,s:['STOMPED','GATOR DOWN','boing'][Math.floor(Math.random()*3)],l:1.1,c:'#9ff4ff'});shake=Math.max(shake,0.3);
+          slam=false;jumpAir=true;on=false;vy=1350;hold=1;coyote=0;fx('jump');
+        }else{die();break;}}}
       for(const e of LV.preds){if(e.dead)continue;const pad=8;if(hit(e.x+pad,e.x+e.w-pad,e.y,e.y+e.h-pad)){if(unst()){fx('crunch');e.dead=true;kills++;combo(e.x,e.y+e.h);blood(e.x+e.w/2,e.y+e.h/2,'#5fe3ff',70);goo(e.x+e.w/2,e.y+e.h/2,16);words.push({x:e.x,y:e.y+e.h+20,s:['irrelevant','denied','deleted'][Math.floor(Math.random()*3)],l:1});shake=Math.max(shake,0.2);}else{die();break;}}}
     }
     for(const c of LV.crits){if(c.dead||c.x>X+80||c.x<X-80)continue;
@@ -340,7 +345,7 @@ function world(){
   groundTiles(x0,x1);
   for(const q of LV.pits){if(q.x+q.w<x0||q.x>x1)continue;const a=sx(q.x),w=q.w*u;
     pitBack(q,a,w);
-    gator(q,a,w);}
+    if(!q.dead)gator(q,a,w);}
   pitEdges(x0,x1);
   // blood stains
   for(const d of decals){if(d.x<x0||d.x>x1)continue;ell(sx(d.x),sy(d.y)+1,d.r*u*1.6,d.r*u*0.45,'rgba(140,8,22,.85)');}
