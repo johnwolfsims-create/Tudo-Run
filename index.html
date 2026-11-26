@@ -96,6 +96,19 @@ async function startIntroMusic(){
     stopIntroMusic(0);isrc=actx.createBufferSource();isrc.buffer=ibuf;isrc.loop=true;isrc.loopStart=0;isrc.loopEnd=ibuf.duration;isrc.connect(igain);isrc.start(0,0);
   }catch(e){try{if(!iel){iel=new Audio('cutscene.mp3');iel.loop=true;}iel.muted=muted;iel.currentTime=0;await iel.play();}catch(e2){}}
 }
+/* ---------- ending song: plays once after the white flash fades back in on Tiko ---------- */
+let eraw=null,ebuf=null,esrc=null,egain=null,eel=null;
+const loadEnding=()=>{const dec=()=>{if(actx&&eraw&&!ebuf)actx.decodeAudioData(eraw.slice(0),b=>{ebuf=b},()=>{});}; // fetched and decoded during the run so it starts on time
+  if(!eraw)fetch('ending.mp3').then(r=>r.arrayBuffer()).then(a=>{eraw=a;dec();}).catch(()=>{});else dec();};
+async function startEndMusic(){
+  try{if(!actx)return;if(!egain){egain=actx.createGain();egain.connect(actx.destination);}
+    egain.gain.cancelScheduledValues(actx.currentTime);egain.gain.value=muted?0:0.9;
+    if(!ebuf){if(!eraw)eraw=await (await fetch('ending.mp3')).arrayBuffer();ebuf=await new Promise((ok,no)=>actx.decodeAudioData(eraw.slice(0),ok,no));}
+    if(state!=='white')return;
+    stopEndMusic();esrc=actx.createBufferSource();esrc.buffer=ebuf;esrc.connect(egain);esrc.start(0,0);
+  }catch(e){try{if(!eel)eel=new Audio('ending.mp3');eel.muted=muted;eel.currentTime=0;await eel.play();}catch(e2){}}
+}
+function stopEndMusic(){try{if(esrc){esrc.stop();esrc.disconnect();esrc=null;}}catch(e){}if(eel)eel.pause();}
 function stopIntroMusic(fade){
   if(isrc&&actx){const s0=isrc;isrc=null;if(fade>0){igain.gain.setTargetAtTime(0,actx.currentTime,fade/3);setTimeout(()=>{try{s0.stop();}catch(e){}},fade*1000+200);}else{try{s0.stop();}catch(e){}}}
   if(iel)iel.pause();
@@ -126,7 +139,7 @@ function fx(type){
 }
 const fmt=t=>Math.floor(t/60)+':'+(t%60).toFixed(1).padStart(4,'0');
 const songT=()=>(src&&actx?(actx.currentTime-mStart)%buf.duration:clock)-B0;
-muteBtn.addEventListener('click',e=>{e.stopPropagation();muted=!muted;if(gain)gain.gain.value=muted?0:musVol;if(igain){igain.gain.cancelScheduledValues(actx.currentTime);igain.gain.value=muted||!isrc?0:0.9;}if(el)el.muted=muted;if(iel)iel.muted=muted;muteBtn.textContent=muted?'×':'♪';muteBtn.setAttribute('aria-label',muted?'Unmute music':'Mute music');});
+muteBtn.addEventListener('click',e=>{e.stopPropagation();muted=!muted;if(gain)gain.gain.value=muted?0:musVol;if(igain){igain.gain.cancelScheduledValues(actx.currentTime);igain.gain.value=muted||!isrc?0:0.9;}if(egain&&actx){egain.gain.cancelScheduledValues(actx.currentTime);egain.gain.value=muted?0:0.9;}if(eel)eel.muted=muted;if(el)el.muted=muted;if(iel)iel.muted=muted;muteBtn.textContent=muted?'×':'♪';muteBtn.setAttribute('aria-label',muted?'Unmute music':'Mute music');});
 
 /* ---------- helpers ---------- */
 const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
@@ -192,7 +205,7 @@ window.addEventListener('pointerup',()=>{held=false});
 window.addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW'){e.preventDefault();if(!e.repeat)press();}});
 window.addEventListener('keyup',e=>{if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW')held=false});
 function unlockAudio(){try{if(!actx){actx=new (window.AudioContext||window.webkitAudioContext)();gain=actx.createGain();gain.connect(actx.destination);}actx.resume();const b=actx.createBuffer(1,1,22050),n=actx.createBufferSource();n.buffer=b;n.connect(actx.destination);n.start();}catch(e){}}
-function begin(skip){reset();ovEnd.hidden=true;unlockAudio();if(skip===true){state='transform';st=0;startMusic();}else{state='intro';li=0;lt=0;shown=0;skipBtn.hidden=false;startIntroMusic();}}
+function begin(skip){stopEndMusic();loadEnding();reset();ovEnd.hidden=true;unlockAudio();if(skip===true){state='transform';st=0;startMusic();}else{state='intro';li=0;lt=0;shown=0;skipBtn.hidden=false;startIntroMusic();}}
 document.getElementById('skip').addEventListener('click',e=>{e.stopPropagation();endIntro();});
 const artReady=()=>GRM.ok&&GRF.ok&&JUN.ok&&FOR.ok&&SPK.ok&&PLATI.ok&&BGM.ok&&TILES.ok&&CPM.ok&&SPR.n>=3&&FLY.ok&&BEETLE.ok&&BUNNY.ok&&DUCK.ok&&FROG.ok&&GATOR.ok&&SNAKE.ok&&FACES.ok&&HERON.ok&&TIKO.ok&&WEI.ok&&WEIB.ok&&PAL.n>=2&&DOWN.ok&&CL.n>=3;
 const ART_CHECKS=[()=>GRM.ok,()=>GRF.ok,()=>JUN.ok,()=>FOR.ok,()=>SPK.ok,()=>PLATI.ok,()=>BGM.ok,()=>TILES.ok,()=>CPM.ok,()=>SPR.n>=3,()=>FLY.ok,()=>BEETLE.ok,()=>BUNNY.ok,()=>DUCK.ok,()=>FROG.ok,()=>GATOR.ok,()=>SNAKE.ok,()=>FACES.ok,()=>HERON.ok,()=>TIKO.ok,()=>WEI.ok,()=>WEIB.ok,()=>PAL.n>=2,()=>DOWN.ok,()=>CL.n>=3];
@@ -209,7 +222,7 @@ function goo(wx,wy,n){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=150
 const WORDS=['splat','squish','bonk','yeet','gone','oops','pop'];
 const secStart=i=>i>0?LV.cps[i-1]:0, secEnd=i=>i<LV.cps.length?LV.cps[i]:LV.tiko;
 function missed(i){const a=secStart(i),b=secEnd(i);return LV.crits.filter(c=>!c.dead&&c.x>=a&&c.x<b).length;}
-let miss=0,wasU=false,rang=false,cpT=[];
+let miss=0,wasU=false,rang=false,endSong=false,cpT=[];
 const UNST=750,unst=()=>spd/SF>=UNST;
 /* ---------- combos: chain kills inside a 1.3s window; air kills count double, slam kills triple ---------- */
 let chain=0,chainT=0,best=0,popT=0;const WIN=1.3;
@@ -236,9 +249,10 @@ function update(dt){
   if(moving)run+=dt;
   if(state==='run'){v=spd;if(X>=LEN){const m=missed(LV.cps.length);if(m){miss=m;die();}}
     // full speed into Tiko: a white flash a split second before contact, and Tudo is simply... stopped
-    if(state==='run'&&X>=LV.tiko-145-v*0.06){state='white';st=0;X=LV.tiko-145;v=0;Y=0;vy=0;on=true;parts=[];words=[];shake=0;stopMusic();fx('splat');rang=false;}}
+    if(state==='run'&&X>=LV.tiko-145-v*0.06){state='white';st=0;X=LV.tiko-145;v=0;Y=0;vy=0;on=true;parts=[];words=[];shake=0;stopMusic();fx('splat');rang=false;endSong=false;}}
   if(state==='run'){const end=LV.tiko-145,fs=Math.min(LV.fade,end-spd*2.5),k=X>fs?Math.max(0,(end-X)/(end-fs)):1;if(Math.abs(k*k-musVol)>0.005)setMusVol(k*k);}
   if(state==='white'&&st>=0.45&&!rang){rang=true;fx('ring');}
+  if(state==='white'&&st>=3.65&&!endSong){endSong=true;startEndMusic();}
   if(state==='white'&&st>5&&ovEnd.hidden){document.getElementById('sK').textContent=kills;document.getElementById('sD').textContent=deaths;document.getElementById('sC').textContent='x'+best;document.getElementById('sT').textContent=fmt(run);ovEnd.hidden=false;}
   if(moving){
     X+=v*dt;legPh+=v*dt*0.045;
