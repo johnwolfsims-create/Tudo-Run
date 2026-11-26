@@ -31,6 +31,11 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px;background:rgba(5,10,22,.6)}
 .ov[hidden]{display:none}
 #ovEnd{justify-content:flex-start;padding-top:22px;background:linear-gradient(rgba(5,10,22,.88),transparent 60%)}
+/* end screen eases in: the backdrop first, then "The end.", then the stats, then the button */
+@keyframes endIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+#ovEnd{animation:endIn 3.5s ease-out both}
+#ovEnd>*{animation:endIn 2.4s ease-out both}
+#ovEnd>h2{animation-delay:1.2s}#ovEnd>.stats{animation-delay:2.6s}#ovEnd>button{animation-delay:4s}
 .ov h2{font:400 clamp(34px,6vw,60px)/1.05 "Lilita One",sans-serif;margin:0;text-shadow:0 0 22px rgba(95,227,255,.5)}
 .ov p{margin:0;color:var(--dim);max-width:40ch}
 button{font:400 20px/1 "Lilita One",sans-serif;min-height:48px;padding:0 28px;border-radius:999px;border:0;background:var(--glow);color:#06202b;cursor:pointer;box-shadow:0 0 24px rgba(95,227,255,.45)}
