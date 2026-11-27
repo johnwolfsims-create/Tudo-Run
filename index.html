@@ -67,7 +67,7 @@ body{overflow:hidden;background:#000}
 <button id="restart" hidden aria-label="Restart the whole run from the beginning" title="Restart from the beginning (Shift+R)"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.1-5" fill="none" stroke="#f3b46a" stroke-width="2.6" stroke-linecap="round"/><path d="M3.5 3.5v5h5" fill="none" stroke="#f3b46a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <button id="reset" hidden aria-label="Back to the last checkpoint. Kills Tudo." title="Back to last checkpoint (R)"><svg viewBox="0 0 48 48" width="28" height="28" aria-hidden="true"><path d="M20 26h8l2 14a3 3 0 0 1-3 3h-6a3 3 0 0 1-3-3z" fill="#dfe8f2"/><path d="M4 26C4 14 13 6 24 6s20 8 20 20z" fill="#3fd0ff"/><circle cx="15" cy="16" r="3.2" fill="#e9fbff"/><circle cx="29" cy="12" r="2.4" fill="#e9fbff"/><circle cx="35" cy="20" r="2.8" fill="#e9fbff"/><path d="M19 31l3 3m0-3l-3 3M26 31l3 3m0-3l-3 3" stroke="#1b2a4d" stroke-width="1.6" stroke-linecap="round"/></svg></button>
 <div class="ov" id="ovEnd" hidden><h2>The end.</h2>
-<div class="stats"><div><b id="sT">0</b><span>your time</span></div><div><b id="sK">0</b><span>murders</span></div><div><b id="sD">0</b><span>deaths</span></div><div><b id="sC">0</b><span>best chain</span></div><div><b id="sS">0</b><span>spores</span></div></div>
+<div class="stats"><div><b id="sT">0</b><span>your time</span></div><div><b id="sK">0</b><span>murders</span></div><div><b id="sD">0</b><span>deaths</span></div><div><b id="sC">0</b><span>best chain</span></div><div><b id="sS">0</b><span>spores · <i id="sB"></i></span></div></div>
 <button id="again">Run again</button></div>
 </div>
 </div></div>
@@ -172,9 +172,13 @@ function placeSpores(lv){const sp=[],underPlat=q=>lv.plats.some(p=>Math.abs(p.x+
   lv.plats.forEach((q,i)=>{if(i%2===0)sp.push({x:q.x+q.w*0.55,y:q.y+170});});         // high above platforms
   lv.preds.forEach((e,i)=>{if(e.k==='heron'&&i%2===0)sp.push({x:e.x+e.w/2,y:e.h+42});}); // just over a heron's beak
   for(const q of sp){q.got=false;q.t=-1;}lv.spores=sp;}
-let sporeBank=0,sporeRun=0,cpDeaths=0;try{sporeBank=parseInt(localStorage.getItem('tudoSpores')||'0')||0;}catch(e){}
-const saveSpores=()=>{try{localStorage.setItem('tudoSpores',String(sporeBank));}catch(e){}};
-function addSpores(n,x,y,label){sporeRun+=n;sporeBank+=n;saveSpores();sporePop=0.35;fx('ring');if(label)words.push({x,y,s:label,l:1.1,c:'#7ff6ff'});}
+/* Rules: spores you grab are only safe once you reach a checkpoint. Dying puts the unsafe ones back in the level.
+   A full restart starts the run at zero. The run's spores join your balance only when you reach Tiko. */
+let sporeBank=0,sporeRun=0,sporeSafe=0,cpDeaths=0;try{sporeBank=parseInt(localStorage.getItem('tudoSporeBank')||'0')||0;}catch(e){}
+const saveSpores=()=>{try{localStorage.setItem('tudoSporeBank',String(sporeBank));}catch(e){}};
+function addSpores(n,x,y,label){sporeRun+=n;sporePop=0.35;fx('ring');if(label)words.push({x,y,s:label,l:1.1,c:'#7ff6ff'});}
+function secureSpores(){sporeSafe=sporeRun;for(const q of LV.spores)q.pend=false;}
+function loseSpores(){sporeRun=sporeSafe;for(const q of LV.spores)if(q.pend){q.got=false;q.pend=false;q.t=-1;}}
 let sporePop=0;
 function gen(){
   const R=mb(1337);LEN=(V0+V1)/2*SF*TT;
@@ -212,7 +216,7 @@ let spd=0,state='title',clock=0,st=0,run=0,v=0,Y=0,vy=0,on=true,hold=0,held=fals
 let parts=[],decals=[],words=[],kills=0,deaths=0,cp=-1,cpKills=0,toast=null,flash=0,shake=0;
 const spores=Array.from({length:46},(_,i)=>({x:rnd(i),y:rnd(i+50),r:rnd(i+99)*2+1,s:rnd(i+7)*0.5+0.2}));
 LV=gen();
-function reset(){sporeRun=0;cpDeaths=0;wasU=false;cpT=[];chain=0;chainT=0;best=0;calcSF();locked=true;LV=gen();spd=V0*SF;clock=0;st=0;run=0;v=0;X=0;Y=0;vy=0;on=true;parts=[];decals=[];words=[];kills=0;deaths=0;cp=-1;cpKills=0;toast=null;flash=0;shake=0;decel=0;}
+function reset(){sporeRun=0;sporeSafe=0;cpDeaths=0;wasU=false;cpT=[];chain=0;chainT=0;best=0;calcSF();locked=true;LV=gen();spd=V0*SF;clock=0;st=0;run=0;v=0;X=0;Y=0;vy=0;on=true;parts=[];decals=[];words=[];kills=0;deaths=0;cp=-1;cpKills=0;toast=null;flash=0;shake=0;decel=0;}
 
 /* ---------- input ---------- */
 const canJump=()=>(state==='run'||state==='arrive');
@@ -254,7 +258,7 @@ function combo(wx,wy){
   spd+=13*SF*(1+0.08*chain);
   if(add>1)words.push({x:wx,y:wy+44,s:slam?'SLAM +3':'AIR +2',l:0.9,c:'#9ff4ff'});
 }
-function die(){chain=0;chainT=0;if(state!=='run')return;fx('die');state='dead';st=0;deaths++;spd=Math.max(V0*SF,spd*0.6);goo(X+10,Y+28,34);flash=0.25;shake=0.4;}
+function die(){chain=0;chainT=0;if(state!=='run')return;loseSpores();fx('die');state='dead';st=0;deaths++;spd=Math.max(V0*SF,spd*0.6);goo(X+10,Y+28,34);flash=0.25;shake=0.4;}
 function respawn(){slam=false;jumpAir=false;
   X=cp>=0?LV.cps[cp]:0;Y=0;vy=0;on=true;state='run';parts=[];
   for(const c of LV.crits)if(c.x>X)c.dead=false;for(const e of LV.preds)if(e.x>X)e.dead=false;for(const q of LV.pits)if(q.x>X)q.dead=false;
@@ -276,7 +280,7 @@ function update(dt){if(sporePop>0)sporePop=Math.max(0,sporePop-dt);
   if(state==='run'){const end=LV.tiko-145,fs=Math.min(LV.fade,end-spd*2.5),k=X>fs?Math.max(0,(end-X)/(end-fs)):1;if(Math.abs(k*k-musVol)>0.005)setMusVol(k*k);}
   if(state==='white'&&st>=0.45&&!rang){rang=true;fx('ring');}
   if(state==='white'&&st>=3.65&&!endSong){endSong=true;startEndMusic();}
-  if(state==='white'&&st>5&&ovEnd.hidden){document.getElementById('sK').textContent=kills;document.getElementById('sD').textContent=deaths;document.getElementById('sC').textContent='x'+best;document.getElementById('sS').textContent='+'+sporeRun;document.getElementById('sT').textContent=fmt(run);ovEnd.hidden=false;}
+  if(state==='white'&&st>5&&ovEnd.hidden){document.getElementById('sK').textContent=kills;document.getElementById('sD').textContent=deaths;document.getElementById('sC').textContent='x'+best;sporeBank+=sporeRun;saveSpores();document.getElementById('sS').textContent='+'+sporeRun;document.getElementById('sB').textContent=sporeBank+' total';document.getElementById('sT').textContent=fmt(run);ovEnd.hidden=false;}
   if(moving){
     X+=v*dt;legPh+=v*dt*0.045;
     if(on){const s=surface(Y);if(s<Y-0.5){on=false;vy=0;coyote=0.09;jumpAir=false;}}
@@ -290,7 +294,7 @@ function update(dt){if(sporePop>0)sporePop=Math.max(0,sporePop-dt);
     if(Y<-PD*0.75)die(); // fell into the sludge
     if(state==='run'&&unst()!==wasU){wasU=unst();toast={s:wasU?'UNSTOPPABLE':'Mortal again',l:1.6};if(wasU)weiSay("Hohoho! Now THAT'S my boy!",1);fx(wasU?'unst':'mortal');}
     // checkpoints
-    for(let i=cp+1;i<LV.cps.length;i++)if(X>LV.cps[i]){const m=missed(i);if(m){miss=m;die();break;}cp=i;cpKills=kills;cpT[i]=clock;if(deaths===cpDeaths)addSpores(3,X+60,120,'+3 spores · no deaths');cpDeaths=deaths;toast={s:'Checkpoint',l:1.2};weiSay(...CP_LINES[i%CP_LINES.length]);}
+    for(let i=cp+1;i<LV.cps.length;i++)if(X>LV.cps[i]){const m=missed(i);if(m){miss=m;die();break;}cp=i;cpKills=kills;cpT[i]=clock;if(deaths===cpDeaths)addSpores(3,X+60,120,'+3 spores · no deaths');cpDeaths=deaths;secureSpores();toast={s:'Checkpoint',l:1.2};weiSay(...CP_LINES[i%CP_LINES.length]);}
     // collisions (world units)
     const b1=X-26,b2=X+44,bb=Y+4,bt=Y+52,hit=(x1,x2,y1,y2)=>x2>b1&&x1<b2&&y2>bb&&y1<bt;
     if(state==='run'){
@@ -303,7 +307,7 @@ function update(dt){if(sporePop>0)sporePop=Math.max(0,sporePop-dt);
         }else{die();break;}}}
       for(const e of LV.preds){if(e.dead)continue;const pad=8;if(hit(e.x+pad,e.x+e.w-pad,e.y,e.y+e.h-pad)){if(unst()){fx('crunch');e.dead=true;kills++;combo(e.x,e.y+e.h);blood(e.x+e.w/2,e.y+e.h/2,'#5fe3ff',70);goo(e.x+e.w/2,e.y+e.h/2,16);words.push({x:e.x,y:e.y+e.h+20,s:['irrelevant','denied','deleted'][Math.floor(Math.random()*3)],l:1});shake=Math.max(shake,0.2);}else{die();break;}}}
     }
-    for(const q of LV.spores){if(q.got||q.x<X-60||q.x>X+120)continue;if(hit(q.x-16,q.x+16,q.y-16,q.y+16)){q.got=true;q.t=clock;addSpores(1,q.x,q.y+20,'+1 spore');}}
+    for(const q of LV.spores){if(q.got||q.x<X-60||q.x>X+120)continue;if(hit(q.x-16,q.x+16,q.y-16,q.y+16)){q.got=true;q.pend=true;q.t=clock;addSpores(1,q.x,q.y+20,'+1 spore');}}
     for(const c of LV.crits){if(c.dead||c.x>X+80||c.x<X-80)continue;
       if(hit(c.x,c.x+c.w,c.y,c.y+c.h)){fx('splat');c.dead=true;kills++;combo(c.x,c.y+c.h);blood(c.x+c.w/2,c.y+c.h/2,CRIT[c.k][2],48);words.push({x:c.x,y:c.y+c.h+20,s:WORDS[Math.floor(Math.random()*WORDS.length)],l:0.8});shake=Math.max(shake,0.08);}}
   }
@@ -567,7 +571,7 @@ function renderGame(){
   if(flash>0){ctx.fillStyle='rgba(95,227,255,'+flash*2+')';ctx.fillRect(0,0,W,H);}
   if(state==='white'){ctx.fillStyle='rgba(255,255,255,'+(st<0.45?1:Math.max(0,1-(st-0.45)/3.2))+')';ctx.fillRect(0,0,W,H);}
   if(state==='run'||state==='arrive'||state==='dead'){
-    ctx.save();ctx.translate(SA.l,SA.t);ctx.textAlign='left';ctx.font='26px "Lilita One",sans-serif';ctx.fillStyle='#e6eef7';ctx.fillText(fmt(run),14,34);{const tw=ctx.measureText(fmt(run)).width,ix=14+tw+30,sc=1+sporePop*1.2;if(SPI.ok)ctx.drawImage(SPI.img,(Math.floor(clock*10)%8)*96,0,96,96,ix-22*sc,22-22*sc,44*sc,44*sc);ctx.fillStyle='#9ff4ff';ctx.font=Math.round(22*(1+sporePop*0.5))+'px "Lilita One",sans-serif';ctx.fillText(String(sporeBank),ix+14,32);ctx.font='26px "Lilita One",sans-serif';ctx.fillStyle='#e6eef7';}
+    ctx.save();ctx.translate(SA.l,SA.t);ctx.textAlign='left';ctx.font='26px "Lilita One",sans-serif';ctx.fillStyle='#e6eef7';ctx.fillText(fmt(run),14,34);{const tw=ctx.measureText(fmt(run)).width,ix=14+tw+30,sc=1+sporePop*1.2;if(SPI.ok)ctx.drawImage(SPI.img,(Math.floor(clock*10)%8)*96,0,96,96,ix-22*sc,22-22*sc,44*sc,44*sc);ctx.fillStyle='#9ff4ff';ctx.font=Math.round(22*(1+sporePop*0.5))+'px "Lilita One",sans-serif';ctx.fillText(String(sporeSafe),ix+14,32);if(sporeRun>sporeSafe){const w2=ctx.measureText(String(sporeSafe)).width;ctx.font='16px "Lilita One",sans-serif';ctx.fillStyle='#ffd77a';ctx.fillText('+'+(sporeRun-sporeSafe)+' unsaved',ix+20+w2,31);}ctx.font='26px "Lilita One",sans-serif';ctx.fillStyle='#e6eef7';}
     ctx.font='14px "Lilita One",sans-serif';const U=unst();ctx.fillStyle=U?'#5fe3ff':'#b8c6dc';ctx.fillText('Speed '+Math.round(spd/SF)+(U?' UNSTOPPABLE':' / '+UNST)+'   Murders '+kills+'   Deaths '+deaths,14,56);
     const left=missed(cp+1)-(0);ctx.fillStyle=left?'#ff8a9a':'#9ff4ff';ctx.font='15px "Lilita One",sans-serif';ctx.fillText(left?left+' left before the next checkpoint':'All clear',14,94);
     const bw=Math.min(220,W*0.4),bx=14,by=64;ctx.fillStyle='rgba(255,255,255,.15)';ctx.fillRect(bx,by,bw,6);
