@@ -130,6 +130,13 @@ function fx(type){
   if(!actx||muted)return;
   if(!fxG){fxG=actx.createGain();fxG.gain.value=0.55;fxG.connect(actx.destination);}
   if(!nb){nb=actx.createBuffer(1,actx.sampleRate*0.6,actx.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}
+  if(type==='drop'){ // spore pickup: a water droplet. A bubble's pitch rises fast as it resonates, then a tiny high "plink"
+    const t=actx.currentTime,o=actx.createOscillator(),g=actx.createGain();o.type='sine';
+    o.frequency.setValueAtTime(520,t);o.frequency.exponentialRampToValueAtTime(1500,t+0.06);
+    g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.7,t+0.004);g.gain.exponentialRampToValueAtTime(0.0001,t+0.16);o.connect(g);g.connect(fxG);o.start(t);o.stop(t+0.18);
+    const o2=actx.createOscillator(),g2=actx.createGain();o2.type='sine';o2.frequency.setValueAtTime(2600,t+0.045);o2.frequency.exponentialRampToValueAtTime(3300,t+0.08);
+    g2.gain.setValueAtTime(0.0001,t+0.045);g2.gain.exponentialRampToValueAtTime(0.18,t+0.05);g2.gain.exponentialRampToValueAtTime(0.0001,t+0.13);o2.connect(g2);g2.connect(fxG);o2.start(t+0.045);o2.stop(t+0.15);
+    return;}
   const t=actx.currentTime,R=1+(Math.random()-0.5)*0.25;
   const env=(g,a,peak,dec)=>{g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+a+dec);};
   const osc=(tp,f0,f1,dur,peak,dl=0)=>{const o=actx.createOscillator(),g=actx.createGain();o.type=tp;o.frequency.setValueAtTime(f0,t+dl);o.frequency.exponentialRampToValueAtTime(f1,t+dl+dur);g.gain.setValueAtTime(0.0001,t+dl);g.gain.exponentialRampToValueAtTime(peak,t+dl+0.005);g.gain.exponentialRampToValueAtTime(0.0001,t+dl+dur);o.connect(g);g.connect(fxG);o.start(t+dl);o.stop(t+dl+dur+0.05);};
@@ -176,7 +183,7 @@ function placeSpores(lv){const sp=[],underPlat=q=>lv.plats.some(p=>Math.abs(p.x+
    A full restart starts the run at zero. The run's spores join your balance only when you reach Tiko. */
 let sporeBank=0,sporeRun=0,sporeSafe=0,cpDeaths=0;try{sporeBank=parseInt(localStorage.getItem('tudoSporeBank')||'0')||0;}catch(e){}
 const saveSpores=()=>{try{localStorage.setItem('tudoSporeBank',String(sporeBank));}catch(e){}};
-function addSpores(n,x,y,label){sporeRun+=n;sporePop=0.35;fx('ring');if(label)words.push({x,y,s:label,l:1.1,c:'#7ff6ff'});}
+function addSpores(n,x,y,label){sporeRun+=n;sporePop=0.35;fx('drop');if(label)words.push({x,y,s:label,l:1.1,c:'#7ff6ff'});}
 function secureSpores(){sporeSafe=sporeRun;for(const q of LV.spores)q.pend=false;}
 function loseSpores(){sporeRun=sporeSafe;for(const q of LV.spores)if(q.pend){q.got=false;q.pend=false;q.t=-1;}}
 let sporePop=0;
@@ -228,7 +235,7 @@ window.addEventListener('pointerup',()=>{held=false});
 window.addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW'){e.preventDefault();if(!e.repeat)press();}});
 window.addEventListener('keyup',e=>{if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW')held=false});
 function unlockAudio(){try{if(!actx){actx=new (window.AudioContext||window.webkitAudioContext)();gain=actx.createGain();gain.connect(actx.destination);}actx.resume();const b=actx.createBuffer(1,1,22050),n=actx.createBufferSource();n.buffer=b;n.connect(actx.destination);n.start();}catch(e){}}
-function begin(skip){stopEndMusic();loadEnding();reset();ovEnd.hidden=true;unlockAudio();if(skip===true){state='transform';st=0;startMusic();}else{state='intro';li=0;lt=0;shown=0;skipBtn.hidden=false;startIntroMusic();}}
+function begin(skip){stopEndMusic();loadEnding();reset();ovEnd.hidden=true;unlockAudio();if(skip===true){state='run';st=0;startMusic();}else{state='intro';li=0;lt=0;shown=0;skipBtn.hidden=false;startIntroMusic();}}
 document.getElementById('skip').addEventListener('click',e=>{e.stopPropagation();endIntro();});
 const artReady=()=>SPI.ok&&GRM.ok&&GRF.ok&&JUN.ok&&FOR.ok&&SPK.ok&&PLATI.ok&&BGM.ok&&TILES.ok&&CPM.ok&&SPR.n>=3&&FLY.ok&&BEETLE.ok&&BUNNY.ok&&DUCK.ok&&FROG.ok&&GATOR.ok&&SNAKE.ok&&FACES.ok&&HERON.ok&&TIKO.ok&&WEI.ok&&WEIB.ok&&PAL.n>=2&&DOWN.ok&&CL.n>=3;
 const ART_CHECKS=[()=>SPI.ok,()=>GRM.ok,()=>GRF.ok,()=>JUN.ok,()=>FOR.ok,()=>SPK.ok,()=>PLATI.ok,()=>BGM.ok,()=>TILES.ok,()=>CPM.ok,()=>SPR.n>=3,()=>FLY.ok,()=>BEETLE.ok,()=>BUNNY.ok,()=>DUCK.ok,()=>FROG.ok,()=>GATOR.ok,()=>SNAKE.ok,()=>FACES.ok,()=>HERON.ok,()=>TIKO.ok,()=>WEI.ok,()=>WEIB.ok,()=>PAL.n>=2,()=>DOWN.ok,()=>CL.n>=3];
