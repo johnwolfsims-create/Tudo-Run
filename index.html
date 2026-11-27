@@ -501,6 +501,15 @@ const BEETLE={img:new Image(),ok:false},BUNNY={img:new Image(),ok:false},DUCK={i
 for(const [o,src] of [[BEETLE,'beetle.png'],[BUNNY,'bunny.png'],[DUCK,'duck.png'],[FLY,'fly.png']]){o.img.onload=()=>{o.ok=true};o.img.src=src;}
 function anim(o,f,dw){const im=o.img,fw=im.naturalWidth/8,fh=im.naturalHeight,dh=dw*fh/fw;ctx.drawImage(im,f*fw,0,fw,fh,-dw/2,-dh+4.5,dw,dh);}
 const SPI={img:new Image(),ok:false};SPI.img.onload=()=>{SPI.ok=true};SPI.img.src='spore.png';
+const SPICON=new Image();SPICON.src='spore_icon.png';
+const shimC=document.createElement('canvas');shimC.width=shimC.height=96;const shimX=shimC.getContext('2d');
+function drawSporeIcon(x,y,size){if(!SPICON.complete||!SPICON.naturalWidth)return;
+  const p=Math.max(sporePop>0?1-sporePop/0.35:-1,((clock%4.2)-3.6)/0.6); // 0..1 while a shimmer is passing
+  if(p<0||p>1){ctx.drawImage(SPICON,x,y,size,size);return;}
+  shimX.clearRect(0,0,96,96);shimX.globalCompositeOperation='source-over';shimX.drawImage(SPICON,0,0,96,96);
+  shimX.globalCompositeOperation='source-atop';const bx=-20+p*136,g=shimX.createLinearGradient(bx-22,bx-22,bx+22,bx+22);
+  g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(0.5,'rgba(255,255,255,.95)');g.addColorStop(1,'rgba(255,255,255,0)');shimX.fillStyle=g;shimX.fillRect(0,0,96,96);
+  ctx.drawImage(shimC,x,y,size,size);}
 function spore(q){const sz=48*u,x=sx(q.x),y=sy(q.y)+Math.sin(clock*2.4+q.x*0.01)*3*u;let f,row;
   if(!q.got){row=0;f=Math.floor(clock*10+q.x*0.02)%8;}else{const k=Math.floor((clock-q.t)*24);if(k>10)return;row=1;f=k;}
   ctx.drawImage(SPI.img,f*96,row*96,96,96,x-sz/2,y-sz/2,sz,sz);}
@@ -571,7 +580,7 @@ function renderGame(){
   if(flash>0){ctx.fillStyle='rgba(95,227,255,'+flash*2+')';ctx.fillRect(0,0,W,H);}
   if(state==='white'){ctx.fillStyle='rgba(255,255,255,'+(st<0.45?1:Math.max(0,1-(st-0.45)/3.2))+')';ctx.fillRect(0,0,W,H);}
   if(state==='run'||state==='arrive'||state==='dead'){
-    ctx.save();ctx.translate(SA.l,SA.t);ctx.textAlign='left';ctx.font='26px "Lilita One",sans-serif';ctx.fillStyle='#e6eef7';ctx.fillText(fmt(run),14,34);{const tw=ctx.measureText(fmt(run)).width,ix=14+tw+30,sc=1+sporePop*1.2;if(SPI.ok)ctx.drawImage(SPI.img,(Math.floor(clock*10)%8)*96,0,96,96,ix-22*sc,22-22*sc,44*sc,44*sc);ctx.fillStyle='#9ff4ff';ctx.font=Math.round(22*(1+sporePop*0.5))+'px "Lilita One",sans-serif';ctx.fillText(String(sporeSafe),ix+14,32);if(sporeRun>sporeSafe){const w2=ctx.measureText(String(sporeSafe)).width;ctx.font='16px "Lilita One",sans-serif';ctx.fillStyle='#ffd77a';ctx.fillText('+'+(sporeRun-sporeSafe)+' unsaved',ix+20+w2,31);}ctx.font='26px "Lilita One",sans-serif';ctx.fillStyle='#e6eef7';}
+    ctx.save();ctx.translate(SA.l,SA.t);ctx.textAlign='left';ctx.font='26px "Lilita One",sans-serif';ctx.fillStyle='#e6eef7';ctx.fillText(fmt(run),14,34);{const tw=ctx.measureText(fmt(run)).width,ix=14+tw+30;drawSporeIcon(ix-20,2,40);ctx.fillStyle='#9ff4ff';ctx.font='22px "Lilita One",sans-serif';ctx.fillText(String(sporeSafe),ix+14,32);if(sporeRun>sporeSafe){const w2=ctx.measureText(String(sporeSafe)).width;ctx.font='16px "Lilita One",sans-serif';ctx.fillStyle='#ffd77a';ctx.fillText('+'+(sporeRun-sporeSafe)+' unsaved',ix+20+w2,31);}ctx.font='26px "Lilita One",sans-serif';ctx.fillStyle='#e6eef7';}
     ctx.font='14px "Lilita One",sans-serif';const U=unst();ctx.fillStyle=U?'#5fe3ff':'#b8c6dc';ctx.fillText('Speed '+Math.round(spd/SF)+(U?' UNSTOPPABLE':' / '+UNST)+'   Murders '+kills+'   Deaths '+deaths,14,56);
     const left=missed(cp+1)-(0);ctx.fillStyle=left?'#ff8a9a':'#9ff4ff';ctx.font='15px "Lilita One",sans-serif';ctx.fillText(left?left+' left before the next checkpoint':'All clear',14,94);
     const bw=Math.min(220,W*0.4),bx=14,by=64;ctx.fillStyle='rgba(255,255,255,.15)';ctx.fillRect(bx,by,bw,6);
