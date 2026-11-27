@@ -672,7 +672,19 @@ function loadingDraw(){ // title screen: Tudo runs in place while the art loads,
     ctx.fillStyle='#14213f';ctx.beginPath();ctx.roundRect(cx-bw/2,by,bw,bh,bh/2);ctx.fill();
     ctx.fillStyle='#5fe3ff';ctx.shadowColor='#5fe3ff';ctx.shadowBlur=12*s;ctx.beginPath();ctx.roundRect(cx-bw/2,by,Math.max(bh,bw*prog),bh,bh/2);ctx.fill();}
   ctx.restore();}
-function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;if(W>0&&H>0){update(dt);render();}requestAnimationFrame(frame);}
+/* ---------- game controller (Xbox layout, standard mapping) ----------
+   A: jump / slam / advance (hold for a higher jump)   B: mushroom instakill   Menu: full restart / skip cutscene / run again   View: mute */
+const padPrev={};
+function readPad(){const ps=navigator.getGamepads?navigator.getGamepads():[];let pad=null;for(const p of ps)if(p&&p.connected){pad=p;break;}if(!pad)return;
+  const b=i=>!!(pad.buttons[i]&&pad.buttons[i].pressed),down=i=>b(i)&&!padPrev[i],up=i=>!b(i)&&padPrev[i];
+  const endUp=!document.getElementById('ovEnd').hidden,again=document.getElementById('again'),skip=document.getElementById('skip');
+  if(down(0)||down(12)){if(endUp)again.click();else press();}
+  if(up(0)||up(12))held=false;
+  if(down(1))die();
+  if(down(9)){if(endUp)again.click();else if(state==='intro'&&skip&&!skip.hidden)skip.click();else restart();}
+  if(down(8))document.getElementById('mute').click();
+  for(let i=0;i<pad.buttons.length;i++)padPrev[i]=b(i);}
+function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;readPad();if(W>0&&H>0){update(dt);render();}requestAnimationFrame(frame);}
 requestAnimationFrame(frame);
 }
 </script>
